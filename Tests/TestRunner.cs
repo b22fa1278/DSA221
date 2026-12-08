@@ -58,6 +58,8 @@ namespace TrafficSim.Tests
             AccidentTests();
             Console.WriteLine("=== Оргил ачаалал (№6) ===");
             PeakTests();
+            Console.WriteLine("=== Ухаалаг гэрлэн дохио (№1) ===");
+            SmartTests();
 
             Console.WriteLine();
             Console.WriteLine("Нийт: " + (passed + failed) + ", амжилттай: " + passed + ", амжилтгүй: " + failed);
@@ -277,6 +279,58 @@ namespace TrafficSim.Tests
 
             Check(u.Stats.TotalArrived() == u.Stats.TotalPassed() + u.TotalWaiting() + u.Stats.SideExit,
                   "Ослын үед ч машины тоо хадгалагдана");
+        }
+
+        // ------------------------------------------------------------
+        private static void SmartTests()
+        {
+            int[] q = { 0, 0, 0, 0 };   // туршилтын дарааллын уртууд
+            TrafficLight light = new TrafficLight(new[] { 10, 10, 10, 10 }, 3, null);
+            light.EnableSmart(d => q[d], 2, 5, 30);
+
+            q[0] = 14;
+            Check(light.SmartGreen(0) == 7, "14 машин, нэг алхамд 2 → ногоон 7");
+            q[0] = 0;
+            Check(light.SmartGreen(0) == 5, "Хоосон дараалал → хамгийн бага 5 (хязгаар)");
+            q[0] = 1000;
+            Check(light.SmartGreen(0) == 30, "Маш урт дараалал → хамгийн их 30 (хязгаар)");
+
+            q[0] = 0; q[1] = 0; q[2] = 4; q[3] = 0;
+            light.Reset();
+            Check(light.GreenDirection == Dir.South, "Машингүй Хойд, Зүүнийг алгасаж Өмнөдөд ногоон өгнө");
+
+            // Тэгш бус ачаалал: Хойд 0.5, бусад 0.05
+            SimConfig fixedCfg = DefaultConfig();
+            fixedCfg.Probability[Dir.North] = 0.5;
+            for (int d = 1; d < Dir.Count; d++) fixedCfg.Probability[d] = 0.05;
+            Simulator fixedSim = new Simulator(fixedCfg);
+            fixedSim.Run(2000);
+
+            SimConfig smartCfg = DefaultConfig();
+            smartCfg.Probability[Dir.North] = 0.5;
+            for (int d = 1; d < Dir.Count; d++) smartCfg.Probability[d] = 0.05;
+            smartCfg.SmartLight = true;
+            Simulator smartSim = new Simulator(smartCfg);
+            smartSim.Run(2000);
+
+            Check(smartSim.Stats.OverallAvgWait() < fixedSim.Stats.OverallAvgWait(),
+                  "Тэгш бус ачаалалд ухаалаг гэрлийн дундаж хүлээлт тогтмолоос бага");
+            Check(smartSim.Stats.TotalArrived() == smartSim.Stats.TotalPassed() + smartSim.TotalWaiting() + smartSim.Stats.SideExit,
+                  "Ухаалаг горимд машины тоо хадгалагдана");
+
+            // Осолтой хамт: хаалттай чиглэлд ногоон өгөхгүй
+            SimConfig accCfg = DefaultConfig();
+            accCfg.SmartLight = true;
+            Simulator accSim = new Simulator(accCfg);
+            string msg;
+            accSim.CreateAccident(Dir.East, 0, out msg);
+            bool eastGreen = false;
+            for (int i = 0; i < 300; i++)
+            {
+                accSim.StepOnce();
+                if (accSim.Light.GreenDirection == Dir.East) eastGreen = true;
+            }
+            Check(!eastGreen, "Ухаалаг горимд ч хаалттай чиглэлд ногоон өгөхгүй");
         }
 
         // ------------------------------------------------------------
