@@ -36,7 +36,7 @@ dotnet run -- --seed 42 --steps 100 --p 0.3
 | `Simulation/PeakProfile.cs` | Оргил ачаалал, SimConfig |
 | `Simulation/Statistics.cs` | Массивт статистик |
 | `UI/ConsoleUI.cs`, `UI/Renderer.cs` | Цэс, хэвлэх |
-| `Tests/TestRunner.cs` | 66 тест |
+| `Tests/TestRunner.cs` | 73 тест |
 
 ## Гол кодын тайлбар
 
@@ -78,6 +78,12 @@ Remaining--;
 * `Simulator.ChooseDetourQueue`: хаалттай d оройн ирмэгүүдээр явж, нээлттэй хөрш чиглэлүүдээс дараалал нь хамгийн богинохыг сонгоно.
 * `PassCars`: `RouteFromCenter(Destination)`-ийн урт 3 бол тойруу зам → `Detoured++`.
 * `ClearExpired`: бүгдийг түр стек рүү Pop хийнэ, хугацаа дууссаныг нээнэ, үлдсэнийг буцааж Push хийнэ. Хоёр удаа урвуулахад анхны дараалал сэргэнэ.
+
+### Ухаалаг гэрэл (№1)
+
+* `TrafficLight.SmartGreen`: `ceil(дарааллын урт / FlowPerStep)`-ийг [5, 30] мужид хязгаарлана. Бүхэл тоон ceil нь `(q + flow - 1) / flow`.
+* `TrafficLight.NextOpen`: ухаалаг горимд эхлээд машинтай, нээлттэй чиглэлийг хайна.
+* `Simulator.Reset`: `Light.EnableSmart(d => Queues[d].Count, ...)`. Гэрэл дарааллын уртыг Queue-ээс O(1)-д асууна.
 
 ### Seed ба давтагдах үр дүн
 
