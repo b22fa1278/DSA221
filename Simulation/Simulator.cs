@@ -46,6 +46,8 @@ namespace TrafficSim.Simulation
 
             Net = new RoadNetwork();
             Light = new TrafficLight(Config.GreenTime, Config.YellowTime, Net.IsClosed);
+            if (Config.SmartLight)
+                Light.EnableSmart(d => Queues[d].Count, Config.FlowPerStep, Config.SmartMinGreen, Config.SmartMaxGreen);
             Accidents = new AccidentManager(Net, Light);
             Stats = new Statistics();
         }

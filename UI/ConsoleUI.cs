@@ -27,6 +27,7 @@ namespace TrafficSim.UI
                 Console.WriteLine("========== Уулзварын симуляц — B хувилбар ==========");
                 Console.WriteLine("Алхам: " + sim.Step + " | Seed: " + config.Seed +
                                   " | Оргил ачаалал: " + (config.Peak.Enabled ? "Асаалттай" : "Унтраалттай") +
+                                  " | Ухаалаг гэрэл: " + (config.SmartLight ? "Асаалттай" : "Унтраалттай") +
                                   " | Идэвхтэй осол: " + sim.Accidents.ActiveCount);
                 Console.WriteLine(" 1. Тохиргоо (seed, магадлал, гэрлийн хугацаа)");
                 Console.WriteLine(" 2. Симуляц ажиллуулах — N алхам (хурдан)");
@@ -40,9 +41,10 @@ namespace TrafficSim.UI
                 Console.WriteLine("10. Замын граф ба маршрут");
                 Console.WriteLine("11. Дахин эхлүүлэх (reset)");
                 Console.WriteLine("12. Тест ажиллуулах");
+                Console.WriteLine("13. Ухаалаг гэрлэн дохио");
                 Console.WriteLine(" 0. Гарах");
 
-                int choice = ReadInt("Сонголт", 0, 12, -1);
+                int choice = ReadInt("Сонголт", 0, 13, -1);
                 if (eof)
                     return;
                 Console.WriteLine();
@@ -67,6 +69,7 @@ namespace TrafficSim.UI
                         Console.WriteLine("Симуляц дахин эхэллээ (алхам 0, seed " + config.Seed + ").");
                         break;
                     case 12: TestRunner.RunAll(); break;
+                    case 13: SmartMenu(); break;
                     case 0: return;
                     default: Console.WriteLine("Буруу сонголт."); break;
                 }
@@ -271,6 +274,59 @@ namespace TrafficSim.UI
             }
             sim.Reset();
             Console.WriteLine("Оргил ачаалал: " + (peak.Enabled ? "Асаалттай" : "Унтраалттай") + ". Симуляц шинээр эхэллээ.");
+        }
+
+        private void SmartMenu()
+        {
+            Console.WriteLine("--- Ухаалаг гэрлэн дохио (№1) ---");
+            Console.WriteLine("Төлөв: " + (config.SmartLight ? "Асаалттай" : "Унтраалттай") +
+                              ", ногоон хугацаа " + config.SmartMinGreen + "-" + config.SmartMaxGreen + " алхам");
+            Console.WriteLine("Асаалттай үед ногоон хугацаа = дарааллын урт / нэг алхамд нэвтрэх тоо (мужид хязгаарлана),");
+            Console.WriteLine("машингүй чиглэлийг алгасна.");
+            Console.WriteLine(" 1. Асаах/унтраах   2. Хамгийн бага/их хугацаа   3. Тогтмол ба ухаалгийг харьцуулах   0. Буцах");
+            int c = ReadInt("Сонголт", 0, 3, 0);
+            if (c == 0)
+                return;
+            if (c == 1)
+            {
+                config.SmartLight = !config.SmartLight;
+            }
+            else if (c == 2)
+            {
+                config.SmartMinGreen = ReadInt("Хамгийн бага ногоон", 1, 1000, config.SmartMinGreen);
+                config.SmartMaxGreen = ReadInt("Хамгийн их ногоон", config.SmartMinGreen, 1000, Math.Max(config.SmartMaxGreen, config.SmartMinGreen));
+            }
+            else
+            {
+                CompareSmart();
+                return;
+            }
+            sim.Reset();
+            Console.WriteLine("Ухаалаг гэрэл: " + (config.SmartLight ? "Асаалттай" : "Унтраалттай") + ". Симуляц шинээр эхэллээ.");
+        }
+
+        /// <summary>Одоогийн тохиргоогоор тогтмол ба ухаалаг гэрлийг ижил seed-ээр ажиллуулж харьцуулна.</summary>
+        private void CompareSmart()
+        {
+            int steps = ReadInt("Хэдэн алхмаар харьцуулах", 1, 1000000, 1000);
+            bool old = config.SmartLight;
+
+            config.SmartLight = false;
+            Simulator fixedSim = new Simulator(config);
+            fixedSim.Run(steps);
+
+            config.SmartLight = true;
+            Simulator smartSim = new Simulator(config);
+            smartSim.Run(steps);
+
+            config.SmartLight = old;
+
+            Console.WriteLine("Seed " + config.Seed + ", " + steps + " алхам:");
+            Console.WriteLine("Горим       Нэвтэрсэн  Хүлээж буй  Дунд.хүлээлт");
+            Console.WriteLine("Тогтмол   " + fixedSim.Stats.TotalPassed().ToString().PadLeft(11) +
+                              fixedSim.TotalWaiting().ToString().PadLeft(12) + Renderer.F(fixedSim.Stats.OverallAvgWait()).PadLeft(14));
+            Console.WriteLine("Ухаалаг   " + smartSim.Stats.TotalPassed().ToString().PadLeft(11) +
+                              smartSim.TotalWaiting().ToString().PadLeft(12) + Renderer.F(smartSim.Stats.OverallAvgWait()).PadLeft(14));
         }
 
         // ---------------- Оролт ----------------

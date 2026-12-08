@@ -14,7 +14,7 @@ namespace TrafficSim
         ///   dotnet run                                   — интерактив цэс
         ///   dotnet run -- --test                         — бүх тест
         ///   dotnet run -- --seed 42 --steps 100 --p 0.3  — шууд ажиллуулж үр дүн хэвлэх
-        ///   нэмэлт: --green 10 --yellow 3 --flow 2 --peak --period 100 --accident 0:20:30
+        ///   нэмэлт: --green 10 --yellow 3 --flow 2 --peak --period 100 --smart --accident 0:20:30
         ///   (--accident чиглэл:алхам:үргэлжлэх, чиглэл 0-Хойд 1-Зүүн 2-Өмнөд 3-Баруун)
         /// </summary>
         public static int Main(string[] args)
@@ -59,6 +59,7 @@ namespace TrafficSim
             cfg.YellowTime = GetInt(args, "--yellow", cfg.YellowTime);
             cfg.FlowPerStep = GetInt(args, "--flow", cfg.FlowPerStep);
             cfg.Peak.Enabled = HasFlag(args, "--peak");
+            cfg.SmartLight = HasFlag(args, "--smart");
             cfg.Peak.PeriodLength = GetInt(args, "--period", cfg.Peak.PeriodLength);
 
             Simulator sim = new Simulator(cfg);
@@ -77,7 +78,7 @@ namespace TrafficSim
                 }
             }
 
-            Console.WriteLine("Seed " + cfg.Seed + ", " + steps + " алхам" + (cfg.Peak.Enabled ? ", оргил ачаалал" : ""));
+            Console.WriteLine("Seed " + cfg.Seed + ", " + steps + " алхам" + (cfg.Peak.Enabled ? ", оргил ачаалал" : "") + (cfg.SmartLight ? ", ухаалаг гэрэл" : ""));
             for (int i = 0; i < steps; i++)
             {
                 if (accDir >= 0 && sim.Step == accStep)

@@ -43,6 +43,8 @@ namespace TrafficSim.UI
                             + " (үлдсэн " + light.Remaining + ")";
 
             string header = "=== Алхам " + sim.Step + " | Гэрэл: " + lightText;
+            if (sim.Light.SmartMode)
+                header += " | Ухаалаг";
             if (sim.Config.Peak.Enabled)
                 header += " | Үе: " + PeakProfile.PeriodNames[sim.CurrentPeriod];
             Console.WriteLine(header + " ===");

@@ -41,6 +41,9 @@ namespace TrafficSim.Simulation
         public readonly int[] GreenTime = { 10, 10, 10, 10 };              // ногоон хугацаа (алхам)
         public int YellowTime = 3;                                         // шар хугацаа (алхам)
         public int FlowPerStep = 2;                                        // ногоон үед 1 алхамд нэвтрэх машин
+        public bool SmartLight = false;                                    // №1 ухаалаг гэрлэн дохио
+        public int SmartMinGreen = 5;
+        public int SmartMaxGreen = 30;
         public readonly PeakProfile Peak = new PeakProfile();
     }
 }

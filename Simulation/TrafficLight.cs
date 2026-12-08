@@ -53,6 +53,46 @@ namespace TrafficSim.Simulation
 
         public int YellowTime { get { return yellowTime; } }
 
+        // ---------------- №1 Ухаалаг гэрлэн дохио ----------------
+        // Ногоон хугацааг тогтмол биш, тухайн чиглэлийн ДАРААЛЛЫН УРТААС тооцоолно:
+        //   хэрэгтэй алхам = ceil(дарааллын урт / нэг алхамд нэвтрэх тоо),
+        //   дараа нь [MinGreen, MaxGreen] мужид хязгаарлана.
+        // Мөн машингүй (хоосон дараалалтай) чиглэлийг алгасаж, машинтай чиглэлд ээлж өгнө.
+
+        private Func<int, int> queueLength = x => 0;   // чиглэлийн дарааллын урт (LinkedQueue.Count, O(1))
+        private int flowPerStep = 1;
+
+        public bool SmartMode { get; private set; }
+        public int MinGreen { get; private set; }
+        public int MaxGreen { get; private set; }
+
+        /// <summary>Ухаалаг горимыг асаана. Гэрлийг анхны төлөвт нь буцаана.</summary>
+        public void EnableSmart(Func<int, int> queueLength, int flowPerStep, int minGreen, int maxGreen)
+        {
+            if (queueLength == null)
+                throw new ArgumentNullException(nameof(queueLength));
+            if (flowPerStep < 1 || minGreen < 1 || maxGreen < minGreen)
+                throw new ArgumentException("Ухаалаг гэрлийн тохиргоо буруу.");
+            this.queueLength = queueLength;
+            this.flowPerStep = flowPerStep;
+            MinGreen = minGreen;
+            MaxGreen = maxGreen;
+            SmartMode = true;
+            Reset();
+        }
+
+        /// <summary>Дарааллын уртаас тооцсон ногоон хугацаа. O(1)</summary>
+        public int SmartGreen(int d)
+        {
+            int q = queueLength(d);
+            int need = (q + flowPerStep - 1) / flowPerStep;   // бүхэл тоон ceil
+            if (need < MinGreen)
+                need = MinGreen;
+            if (need > MaxGreen)
+                need = MaxGreen;
+            return need;
+        }
+
         public int GetGreenTime(int d)
         {
             return greenTime[d];
@@ -92,6 +132,9 @@ namespace TrafficSim.Simulation
         /// </summary>
         public int EffectiveGreen(int d)
         {
+            if (SmartMode)
+                return SmartGreen(d);   // ухаалаг горимд дарааллаас хамаарна
+
             int closedSum = 0;
             int openCount = 0;
             for (int i = 0; i < Dir.Count; i++)
@@ -150,6 +193,17 @@ namespace TrafficSim.Simulation
         // from-ийн дараагийн нээлттэй чиглэл (тойрч ирээд өөрөө ч байж болно)
         private int NextOpen(int from)
         {
+            if (SmartMode)
+            {
+                // эхлээд машин хүлээж байгаа нээлттэй чиглэлийг хайна
+                for (int k = 1; k <= Dir.Count; k++)
+                {
+                    int d = (from + k) % Dir.Count;
+                    if (!isClosed(d) && queueLength(d) > 0)
+                        return d;
+                }
+                // бүгд хоосон бол энгийн ээлжээр
+            }
             for (int k = 1; k <= Dir.Count; k++)
             {
                 int d = (from + k) % Dir.Count;
